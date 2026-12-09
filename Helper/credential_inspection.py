@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 def _run(args, timeout=30, **kwargs):
-    return subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False, **kwargs)
+    return subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=timeout, check=False, **kwargs)
 
 
 def summarize(payload: dict) -> dict:

@@ -144,7 +144,7 @@ def _read_tags(path):
     tool = shutil.which("exiftool")
     if not tool:
         raise MetadataError("The bundled metadata reader is unavailable.")
-    r = subprocess.run([tool, "-j", "-G1", "-s", "-charset", "filename=UTF8", str(path)], capture_output=True, text=True, timeout=5)
+    r = subprocess.run([tool, "-j", "-G1", "-s", "-charset", "filename=UTF8", str(path)], capture_output=True, text=True, errors="replace", timeout=5)
     try:
         values = json.loads(r.stdout)[0]
     except (ValueError, IndexError, TypeError) as exc:
@@ -169,12 +169,12 @@ def _rewrite_pdf(path):
     if not tool:
         raise MetadataError("The bundled PDF rewriter is unavailable.")
     output = path.with_name("rewritten" + path.suffix)
-    r = subprocess.run([tool, str(path), str(output)], capture_output=True, text=True, timeout=120)
+    r = subprocess.run([tool, str(path), str(output)], capture_output=True, text=True, errors="replace", timeout=120)
     if r.returncode not in (0, 3) or not output.is_file():  # qpdf 3 means recoverable warnings.
         raise MetadataError("The PDF couldn't be rewritten: " + r.stderr.strip()[:600])
     if len(_PDF_REVISION_END.findall(output.read_bytes())) != 1:
         raise MetadataError("The rewritten PDF still has earlier revisions; no result was saved.")
-    check = subprocess.run([tool, "--check", str(output)], capture_output=True, text=True, timeout=120)
+    check = subprocess.run([tool, "--check", str(output)], capture_output=True, text=True, errors="replace", timeout=120)
     if check.returncode not in (0, 3):
         raise MetadataError("The rewritten PDF failed validation; no result was saved.")
     return output
@@ -279,7 +279,7 @@ def rewrite(data, ext, edits):
             args.append("-IPTC:CodedCharacterSet=UTF8")
         for key, value in edits.items():
             args.extend(f"-{tag}={value}" for tag in tags[key])
-        r = subprocess.run([*args, str(path)], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([*args, str(path)], capture_output=True, text=True, errors="replace", timeout=30)
         if r.returncode != 0:
             raise MetadataError("Metadata write failed: " + r.stderr.strip()[:600])
         if ext == ".pdf":
