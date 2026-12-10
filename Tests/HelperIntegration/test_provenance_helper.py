@@ -714,6 +714,27 @@ class ProvenanceHelperIntegrationTests(unittest.TestCase):
             self.assertIs(cleaned["report"]["still_has_c2pa"], False)
             self.assertEqual(input_path.read_bytes(), source_bytes)
 
+    def test_tool_output_that_is_not_utf8_does_not_break_inspection(self) -> None:
+        # A one-pixel GIF whose comment is Latin-1 ("caf\xe9\xff"): ExifTool
+        # prints those bytes as they are, which once made inspection fail.
+        gif = (
+            b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff"
+            b"\x21\xfe\x05caf\xe9\xff\x00"
+            b"\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b"
+        )
+        with tempfile.TemporaryDirectory(prefix="provenance-gif-test-") as temp:
+            input_path = Path(temp) / "latin1-comment.gif"
+            input_path.write_bytes(gif)
+            with HelperProcess() as helper:
+                inspected = helper.exchange(
+                    {"requestID": "gif-inspect", "operation": "inspect", "inputPath": str(input_path)}
+                )
+
+        self.assertIs(inspected["ok"], True, inspected.get("error"))
+        self.assertEqual(inspected["kind"], "image")
+        self.assertEqual(inspected["report"]["c2pa"]["state"], "absent")
+        self.assertIs(inspected["report"]["c2pa"]["inspectionIncomplete"], False)
+
     def test_docx_metadata_and_invisible_unicode_clean_without_normalizing_spaces(self) -> None:
         source_bytes = _provenance_docx()
         with tempfile.TemporaryDirectory(prefix="provenance-docx-test-") as temp:

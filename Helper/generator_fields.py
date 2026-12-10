@@ -230,7 +230,7 @@ def _read(path: Path) -> dict[str, Any] | None:
     try:
         result = subprocess.run(
             [tool, "-j", "-G1", "-a", "-s", "-charset", "filename=UTF8", str(path)],
-            capture_output=True, text=True, timeout=EXIFTOOL_TIMEOUT, check=False,
+            capture_output=True, text=True, errors="replace", timeout=EXIFTOOL_TIMEOUT, check=False,
         )
         values = json.loads(result.stdout)[0]
     except (OSError, subprocess.TimeoutExpired, ValueError, IndexError, TypeError):
@@ -295,7 +295,7 @@ def _remove(data: bytes, suffix: str, hits: list[dict[str, Any]]) -> bytes:
             # ExifTool stamps its name into any XMP it rewrites unless told not to.
             result = subprocess.run(
                 [tool, "-overwrite_original", "-charset", "filename=UTF8", *arguments, "-XMP-x:XMPToolkit=", str(path)],
-                capture_output=True, text=True, timeout=EXIFTOOL_TIMEOUT, check=False,
+                capture_output=True, text=True, errors="replace", timeout=EXIFTOOL_TIMEOUT, check=False,
             )
         except (OSError, subprocess.TimeoutExpired):
             return data
